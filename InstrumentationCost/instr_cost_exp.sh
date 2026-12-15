@@ -9,7 +9,7 @@ set -e
 
 declare -a cache_flush=(0)
 declare -a ops=(1000)
-declare -a size=(0x100000)
+declare -a size=(0x100000 0x400000)
 declare -a mods=(32 256)
 declare -a chunks=(32 256)
 declare -a writes=(0.95 0.90 0.85 0.80 0.75 0.70 0.65 0.60 0.55 0.50 0.45 0.40 0.35 0.30)
@@ -54,6 +54,8 @@ check_bc() {
         echo "Error: bc could not be found."
         echo "Please install bc to run this script."
         exit 1
+    else
+        echo "bc is installed."
     fi
 }
 
@@ -62,50 +64,21 @@ check_gnuplot() {
         echo "Error: Gnuplot could not be found."
         echo "Please install gnuplot to run this script."
         exit 1
+    else
+        echo "Gnuplot is installed."
     fi
 
     if [ ! -f "plot.gp" ]; then
         echo "Error: Gnuplot template 'plot.gp' not found!"
         echo "Please make sure it's in the same directory as this script."
         exit 1
+    else
+        echo "Gnuplot template 'plot.gp' found."
     fi
 }
 
 run_experiments() {
-    check_bc
-
-    # Tests with MVM_GRID_CKPT
-    cd MVM_GRID_CKPT_OLD
-    rm -f ckpt_test_results.csv
-    rm -f ckpt_repeat_test_results.csv
-    echo "size,cache_flush,mod,ops,writes,reads,ckpt_time,ckpt_ci,restore_time,restore_ci" > ckpt_test_results.csv
-    echo "size,cache_flush,mod,ops,writes,reads,repetitions,ckpt_time,ckpt_ci,restore_time,restore_ci" > ckpt_repeat_test_results.csv
-
-    for mod in ${mods[@]};
-    do
-        for s in ${size[@]};
-        do
-            for cf in ${cache_flush[@]};
-            do
-                for o in ${ops[@]};
-                do
-                    for w in ${writes[@]};
-                    do
-                        w_ops=$(echo "$o * $w" | bc)
-                        w_ops=${w_ops%.*}
-                        r_ops=$(echo "$o - $w_ops" | bc)
-                        make ALLOCATOR_AREA_SIZE=$s WRITES=$w_ops READS=$r_ops CF=$cf MOD=$mod ALIGNED=$ALIGNED TEST_SIZE=$TEST_SIZE
-                        ./application/prog
-                    done
-                done
-            done
-        done
-    done
-
-    make clean
-    cd ..
-
-    cd MVM_GRID_CKPT_NEW
+    cd MVM_GRID_CKPT
     rm -f ckpt_test_results.csv
     rm -f ckpt_repeat_test_results.csv
     echo "size,cache_flush,mod,ops,writes,reads,ckpt_time,ckpt_ci,restore_time,restore_ci" > ckpt_test_results.csv
@@ -171,7 +144,7 @@ generate_figures() {
     check_gnuplot
 
     rm -rf plots
-    mkdir plots
+    mkdir -p plots
 
     gcc -O3 get_data.c -o get_plot_data
 
@@ -199,11 +172,8 @@ generate_figures() {
 }
 
 clean_all() {
-    rm -f MVM_GRID_CKPT_OLD/ckpt_test_results.csv
-    rm -f MVM_GRID_CKPT_OLD/ckpt_repeat_test_results.csv
-
-    rm -f MVM_GRID_CKPT_NEW/ckpt_test_results.csv
-    rm -f MVM_GRID_CKPT_NEW/ckpt_repeat_test_results.csv
+    rm -f MVM_GRID_CKPT/ckpt_test_results.csv
+    rm -f MVM_GRID_CKPT/ckpt_repeat_test_results.csv
 
     rm -f MVM_CHUNK/chunk_test_results.csv
     rm -f MVM_CHUNK/chunk_repeat_test_results.csv

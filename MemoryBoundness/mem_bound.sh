@@ -8,7 +8,7 @@
 set -e
 
 declare -a cache_flush=(0)
-declare -a ops=(1000)
+declare -a ops=(10000)
 declare -a size=(0x100000)
 declare -a mods=(32)
 declare -a chunks=(32)
@@ -49,11 +49,10 @@ check_gnuplot() {
 
 run_experiments() {
     check_bc
-    gcc -O3 -o benchmark benchmark.c -lm
+    gcc -O3 -o benchmark benchmark.c -lm -DVERBOSE
 
     rm -f results.csv
-    echo "type,size,cache_flush,mod/chunk,ops,writes,reads,resource_stalls.sb:u,resource_stalls.sb:u_ci,ld_blocks.store_forward:u,ld_blocks.store_forward:u_ci,ld_blocks_partial.address_alias:u,ld_blocks_partial.address_alias:u_ci,ld_blocks.no_sr:u,ld_blocks.no_sr:u_ci" > results.csv
-
+    echo "type,size,cache_flush,mod/chunk,ops,writes,reads,cycles:u,cycles:u_ci,resource_stalls.sb:u,resource_stalls.sb:u_ci,ld_blocks.store_forward:u,ld_blocks.store_forward:u_ci,ld_blocks_partial.address_alias:u,ld_blocks_partial.address_alias:u_ci" > results.csv
     # Tests with MVM_GRID_CKPT
     cd MVM_GRID_CKPT
 
@@ -72,7 +71,7 @@ run_experiments() {
                         r_ops=$(echo "$o - $w_ops" | bc)
                         make ALLOCATOR_AREA_SIZE=$s WRITES=$w_ops READS=$r_ops CF=$cf MOD=$mod
                         echo -n "GRID,$s,$cf,$mod,$o,$w_ops,$r_ops" >> ../results.csv
-                        taskset -c 0 ../benchmark --cmd ./application/prog --runs 1000
+                        ../benchmark --cmd ./application/prog --runs 2000
                     done
                 done
             done
@@ -99,8 +98,8 @@ run_experiments() {
                         w_ops=${w_ops%.*}
                         r_ops=$(echo "$o - $w_ops" | bc)
                         make ALLOCATOR_AREA_SIZE=$s WRITES=$w_ops READS=$r_ops CF=$cf CHUNK=$chunk
-                        echo -n "CHUNK,$s,$cf,-,$o,$w_ops,$r_ops" >> ../results.csv
-                        taskset -c 0 ../benchmark --cmd ./application/prog --runs 1000 
+                        echo -n "CHUNK,$s,$cf,$chunk,$o,$w_ops,$r_ops" >> ../results.csv
+                        ../benchmark --cmd ./application/prog --runs 2000 
                     done
                 done
             done

@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: 2026 Francesco Quaglia <francesco.quaglia@uniroma2.it>
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0) 
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![REUSE status](https://api.reuse.software/badge/github.com/applejag/kubectl-klock)](https://api.reuse.software/info/github.com/applejag/kubectl-klock)
 
 # Reproducibility TOMACS 2026
@@ -21,38 +21,39 @@ This documents describes how to reproduce the results discussed in the paper:
 
 ## Requirements
 
-* x86_64 CPU
+* x86\_64 CPU
 * 16GB of RAM
 * Linux with Kernel Version >= 4.17
 
 The hardware/software configuration used by the authors is:
 
-* CPU: 2 * Intel Xeon Silver 4210
+* CPU: 2 \* Intel Xeon Silver 4210
 * RAM: 32 GB (16 GB for each NUMA node)
 * OS: Ubuntu 25.04 (Kernel Version 6.14)
 
 ## Dependencies
 
-For running experiments, processing data and generating figures: 
-* ```bash```        (https://www.gnu.org/software/bash/)
-* ```gcc```         (https://gcc.gnu.org/)
-* ```make```        (https://www.gnu.org/software/make/)
-* ```numactl```     (https://github.com/numactl/numactl)
-* ```bc```          (https://www.gnu.org/software/bc/)
-* ```awk```         (https://www.gnu.org/software/gawk/)
-* ```gnuplot```     (https://www.gnuplot.info/)
-* ```ImageMagick``` (https://imagemagick.org)
-* ```perf```        (https://perfwiki.github.io/main/)
+For running experiments, processing data and generating figures:
 
-Run ```./dep.sh``` to check and install all the dependecies. 
+* `bash`        (https://www.gnu.org/software/bash/)
+* `gcc`         (https://gcc.gnu.org/)
+* `make`        (https://www.gnu.org/software/make/)
+* `numactl`     (https://github.com/numactl/numactl)
+* `bc`          (https://www.gnu.org/software/bc/)
+* `awk`         (https://www.gnu.org/software/gawk/)
+* `gnuplot`     (https://www.gnuplot.info/)
+* `ImageMagick` (https://imagemagick.org)
+* `perf`        (https://perfwiki.github.io/main/)
+
+Run `./dep.sh` to check and install all the dependecies.
 (Tested of Fedora, Debian, Ubuntu, Arch Linux, Manjaro, CachyOS)
 
 ## Kick the tires instructions
 
-1. Clone the repository: ```git clone https://github.com/mazzucchi-andrea/GridCkpt-experiments2```
-2. Move to the artifact folder: ```cd GridCkpt-experiments2```
-3. Run ```./dep.sh```
-4. Run small tests (~8m): ```./exp.sh kick```
+1. Clone the repository: `git clone https://github.com/mazzucchi-andrea/GridCkpt-experiments2`
+2. Move to the artifact folder: `cd GridCkpt-experiments2`
+3. Run `./dep.sh`
+4. Run small tests (~8m): `./exp.sh kick`
 
 ## Structure of the artifact
 
@@ -89,31 +90,32 @@ The mapping between claims, experiments, figures and tables are resumed in the f
 
 | Claim | Figures            | Experiment           |
 |-------|--------------------|----------------------|
-| C1    |                    | instr_cost           |
-| C2    |                    | mem_bound            |
+| C1    |                    | instr\_cost           |
+| C2    |                    | mem\_bound            |
 | C3    |                    | phold                |
 | C3    |                    | pcs                  |
 
 To run an experiment <exp> and process its results, type the following:
 
- ```nohup ./exp.sh <exp> &```
+`nohup ./exp.sh <exp> &`
 
 To run all experiments and process their results at once, type the following:
 
-```nohup ./exp.sh &```
+`nohup ./exp.sh &`
 
 The expected runtime of each experiment is detailed in the following table:
 
 | Experiment   | Runtime |
 |--------------|---------|
-| instr_cost   | ~5m     |
-| mem_bound    | ~25m    |
-| phold        | ~Xh XXm |
-| pcs          | ~Xh XXm |
+| instr\_cost   | ~5m     |
+| mem\_bound    | ~25m    |
+| phold        | ~14h|
+| pcs          | ~8h |
 | **Total**    | **~XXh XXm** |
 
 <!-- TODO -->
-Once all experiments have been run, you can find each figure at: 
+
+Once all experiments have been run, you can find each figure at:
 
 | Figure      | Path              |
 |-------------|-------------------|
@@ -122,11 +124,11 @@ Once all experiments have been run, you can find each figure at:
 | 6           | figures/fig6.png  |
 | 7           | figures/fig7.png  |
 
-
 ## Notes
+
 All scripts have been tested by running them from the following path:
 
-  ```GridCkpt-experiments2/```
+`GridCkpt-experiments2/`
 
 pcs and phold runs using 25%, 50% and 100% of the available CPUs
 

@@ -1,0 +1,90 @@
+#!/bin/bash
+
+# SPDX-FileCopyrightText: 2026 Andrea Mazzucchi <andrea.mazzucchi@tutamail.com>
+# SPDX-FileCopyrightText: 2026 Francesco Quaglia <francesco.quaglia@uniroma2.it>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+THREADS=($(nproc))
+
+RUN=1
+
+LOOKAHEAD=(1.0)
+OBJECTS=(1024)
+M=(100)
+P_SHIFT=(4)
+
+SIM=./bin/PARSIR-simulator
+
+# --- Helper ---
+die() { echo "Error: $*" >&2; exit 1; }
+
+parse_output() {
+  awk '
+  /^AVG_CKPT_SIZE:/     {avg_ckpt_size=$2}
+  END {printf "%s\n",avg_ckpt_size}'
+}
+
+format_params() {
+  local out=()
+  for kv in "$@"; do
+    out+=("${kv#*=}")
+  done
+  IFS=,; echo "${out[*]}"
+}
+
+run_series() {
+  local target=$1
+  local csv=$2
+  shift 2
+  local args=("$@")
+
+  echo "Compiling $target ${args[*]}"
+  make -C build "$target" CKPT_SIZE=1 "${args[@]}" >/dev/null \
+    || die "make failed for target '$target' with args: ${args[*]}"
+
+  local ckpt_type=${target#*_}
+
+  for ((i=0; i<RUN; i++)); do
+    echo "Run $((i+1))/$RUN : $target ${args[*]}"
+
+    output=$($SIM) \
+      || die "Simulator failed on run $((i+1))/$RUN for target '$target' with args: ${args[*]}"
+    parsed=$(printf "%s\n" "$output" | parse_output) \
+      || die "parse_output failed on run $((i+1))/$RUN for target '$target'"
+
+    [[ -n "$parsed" ]] \
+      || die "parse_output returned empty result on run $((i+1))/$RUN for target '$target' — check simulator output format"
+
+    params=$(format_params "${args[@]}") \
+      || die "format_params failed for args: ${args[*]}"
+
+    echo "$ckpt_type,$params,$parsed" >> "$csv" \
+      || die "Failed to write to CSV '$csv'"
+  done
+}
+
+# --- CSV header ---
+echo "CKPT_TYPE,THREADS,SPEC_WINDOW,OBJECTS,M,P_SHIFT,SPEC_WINDOWS,ROLLBACKS,TOTAL_EVENTS,COMMITTED_EVENTS,FILTERED_EVENTS" > phold.csv \
+  || die "Failed to create phold.csv"
+
+# --- Simulation runs ---
+for t in "${THREADS[@]}"; do
+  for l in "${LOOKAHEAD[@]}"; do
+    for o in "${OBJECTS[@]}"; do
+      for m in "${M[@]}"; do
+        for p in "${P_SHIFT[@]}"; do
+          run_series phold_grid_ckpt phold.csv THREADS=$t LOOKAHEAD=$l OBJECTS=$o M=$m P_SHIFT=$p
+          run_series phold_grid_ckpt_old  phold.csv THREADS=$t LOOKAHEAD=$l OBJECTS=$o M=$m P_SHIFT=$p
+          # run_series phold_chunk_ckpt     phold.csv THREADS=$t LOOKAHEAD=$l OBJECTS=$o M=$m P_SHIFT=$p
+          # run_series phold_full_ckpt      phold.csv THREADS=$t LOOKAHEAD=$l OBJECTS=$o M=$m P_SHIFT=$p
+        done
+      done
+    done
+  done
+done
+
+cd build || die "Failed to change directory to 'build'"
+make clean >/dev/null || die "make clean failed"
+
+exit 0

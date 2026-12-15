@@ -5,19 +5,27 @@
  * store-buffer-related hardware counters, then reports mean + 95% confidence
  * interval for each event.
  *
+ * The target program counts the events itself with perf_event_open(2)
+ * (see perf_ctl.h), so only the region between PERF_ENABLE() and
+ * PERF_DISABLE() is measured. This works on old perf/kernels (e.g. 4.15)
+ * where `perf stat --control` is not available. The events to count are
+ * passed to the target through the PERF_EVENTS environment variable, and the
+ * target prints them on stderr in the same CSV layout as `perf stat -x,`.
+ *
  * Build:
  *     gcc -O3 -o benchmark benchmark.c -lm
  *
  * Usage:
  *     ./benchmark --cmd "./your_program arg1 arg2" --runs 1000 \
- *         [--events
- * resource_stalls.sb:u,ld_blocks.store_forward:u,ld_blocks_partial.address_alias:u,ld_blocks.no_sr:u]
+ *         [--events cycles:u,resource_stalls.sb:u]
  *
  * Notes:
- *   - Requires `perf` installed and working (event names must already be
- *     confirmed valid on your CPU, e.g. via `perf list`).
- *   - Parses perf's CSV output (`perf stat -x ,`), which is far more robust
- *     to parse than the default padded columnar format.
+ *   - Event names must be present in the table in perf_ctl.h, and the raw
+ *     codes must be valid for your CPU.
+ *   - Parses CSV lines (`value,unit,event,...`), as `perf stat -x ,` would.
+ *   - The target program must include perf_ctl.h and call PERF_ENABLE() /
+ *     PERF_DISABLE() around the region of interest. If it never enables the
+ *     counters, perf reports <not counted> and the run is discarded.
  */
 
 #define _GNU_SOURCE
@@ -83,10 +91,10 @@ static int find_event_index(EventSamples* events, int n_events,
 }
 
 /*
- * Runs `perf stat -x, -e <events> -- <cmd>` once, writes perf's stderr
- * output (the CSV data) to a temp file, parses it, and pushes one value
- * per event into `events`. Returns 0 on success, -1 if any event is
- * missing / <not counted> / <not supported>.
+ * Runs `<cmd>` once, writes its stderr output (the CSV counter data printed
+ * by perf_ctl.h) to a temp file, parses it, and pushes one value per event
+ * into `events`. Returns 0 on success, -1 if any
+ * event is missing / <not counted> / <not supported>.
  */
 static int run_once(const char* cmd, const char* events_csv,
                     EventSamples* events, int n_events) {
@@ -98,8 +106,7 @@ static int run_once(const char* cmd, const char* events_csv,
     close(fd);
 
     char full_cmd[MAX_CMD_LEN];
-    snprintf(full_cmd, sizeof(full_cmd), "perf stat -x, -e %s -- %s 2> %s",
-             events_csv, cmd, tmpfile);
+    snprintf(full_cmd, sizeof(full_cmd), "%s 2> %s", cmd, tmpfile);
 
     int rc = system(full_cmd);
     if (rc != 0) {
@@ -121,6 +128,11 @@ static int run_once(const char* cmd, const char* events_csv,
 
     char line[MAX_LINE_LEN];
     while (fgets(line, sizeof(line), f)) {
+        /* Forward diagnostics from perf_ctl.h ("# event: reason"). */
+        if (line[0] == '#') {
+            fputs(line, stderr);
+            continue;
+        }
         /* CSV format (with -x,): value,unit,event,run_time,pct,...
          * NOTE: we deliberately do NOT use strtok() here -- strtok treats
          * consecutive delimiters as one and silently skips empty fields
@@ -235,9 +247,7 @@ static double stdev_of(double* vals, int n, double mean) {
 int main(int argc, char** argv) {
     const char* cmd = NULL;
     int runs = 1000;
-    const char* events_csv =
-        "resource_stalls.sb:u,ld_blocks.store_forward:u,ld_blocks_partial."
-        "address_alias:u,ld_blocks.no_sr:u";
+    const char* events_csv = "cycles:u,resource_stalls.sb:u,ld_blocks.store_forward:u,ld_blocks_partial.address_alias:u";
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--cmd") == 0 && i + 1 < argc) {
             cmd = argv[++i];
@@ -262,6 +272,9 @@ int main(int argc, char** argv) {
                 argv[0]);
         return 1;
     }
+
+    /* Tell the target which events to count (see perf_ctl.h). */
+    setenv("PERF_EVENTS", events_csv, 1);
 
     /* Parse events_csv into individual event names */
     EventSamples events[MAX_EVENTS];

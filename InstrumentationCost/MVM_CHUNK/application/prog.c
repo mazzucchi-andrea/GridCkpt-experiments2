@@ -1,7 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2026 Andrea Mazzucchi <andrea.mazzucchi@tutamail.com>
- * SPDX-FileCopyrightText: 2026 Francesco Quaglia
- * <francesco.quaglia@uniroma2.it>
+ * SPDX-FileCopyrightText: 2026 Francesco Quaglia <francesco.quaglia@uniroma2.it>
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -50,7 +49,7 @@
 #define LIMIT_32BIT ALLOCATOR_AREA_SIZE - 4
 #define LIMIT_64BIT ALLOCATOR_AREA_SIZE - 8
 
-double restore_area(uint8_t* area) {
+double restore_area(uint8_t *area) {
     struct timespec start, end;
     clock_gettime(CLOCK_MONOTONIC, &start);
     restore_chunks(area);
@@ -58,7 +57,7 @@ double restore_area(uint8_t* area) {
     return (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) * 1e-9;
 }
 
-double test_checkpoint(uint8_t* area, int8_t value_8bit, int64_t value_64bit) {
+double test_checkpoint(uint8_t *area, int8_t value_8bit, int64_t value_64bit) {
     int offset;
     volatile uint8_t read_8bit_value;
     volatile uint64_t read_64bit_value;
@@ -72,27 +71,30 @@ double test_checkpoint(uint8_t* area, int8_t value_8bit, int64_t value_64bit) {
     offset = CHUNK / 2;
 #endif
     for (int i = 0; i < WRITES; i++) {
+
 #if TEST_SIZE == 1
         if (offset >= LIMIT_8BIT) {
+
 #if ALIGNED == 1
             offset = 0;
 #else
             offset = CHUNK / 2;
 #endif
         }
-        *(int8_t*)(area + offset) = value_8bit;
+        *(int8_t *)(area + offset) = value_8bit;
         offset += CHUNK;
 #endif
 
 #if TEST_SIZE == 8
         if (offset >= LIMIT_64BIT) {
+
 #if ALIGNED == 1
             offset = 0;
 #else
             offset = CHUNK / 2;
 #endif
         }
-        *(int64_t*)(area + offset) = value_64bit;
+        *(int64_t *)(area + offset) = value_64bit;
         offset += CHUNK;
 #endif
     }
@@ -103,27 +105,30 @@ double test_checkpoint(uint8_t* area, int8_t value_8bit, int64_t value_64bit) {
     offset = CHUNK / 2;
 #endif
     for (int i = 0; i < READS; i++) {
+
 #if TEST_SIZE == 1
         if (offset >= LIMIT_8BIT) {
+
 #if ALIGNED == 1
             offset = 0;
 #else
             offset = CHUNK / 2;
 #endif
         }
-        read_8bit_value = *(int8_t*)(area + offset);
+        read_8bit_value = *(int8_t *)(area + offset);
         offset += CHUNK;
 #endif
 
 #if TEST_SIZE == 8
         if (offset >= LIMIT_64BIT) {
+
 #if ALIGNED == 1
             offset = 0;
 #else
             offset = CHUNK / 2;
 #endif
         }
-        read_64bit_value = *(int64_t*)(area + offset);
+        read_64bit_value = *(int64_t *)(area + offset);
         offset += CHUNK;
 #endif
     }
@@ -132,7 +137,7 @@ double test_checkpoint(uint8_t* area, int8_t value_8bit, int64_t value_64bit) {
     return (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) * 1e-9;
 }
 
-double test_checkpoint_repeat(uint8_t* area, int8_t value_8bit,
+double test_checkpoint_repeat(uint8_t *area, int8_t value_8bit,
                               int64_t value_64bit, int rep) {
     int offset;
     volatile uint8_t read_8bit_value;
@@ -144,33 +149,37 @@ double test_checkpoint_repeat(uint8_t* area, int8_t value_8bit,
     clock_gettime(CLOCK_MONOTONIC, &start);
     set_ckpt(area);
     for (int r = 0; r < rep; r++) {
+
 #if ALIGNED == 1
         offset = 0;
 #else
         offset = CHUNK / 2;
 #endif
         for (int i = 0; i < WRITES; i++) {
+
 #if TEST_SIZE == 1
             if (offset >= LIMIT_8BIT) {
+
 #if ALIGNED == 1
                 offset = 0;
 #else
                 offset = CHUNK / 2;
 #endif
             }
-            *(int8_t*)(area + offset) = value_8bit;
+            *(int8_t *)(area + offset) = value_8bit;
             offset += CHUNK;
 #endif
 
 #if TEST_SIZE == 8
             if (offset >= LIMIT_64BIT) {
+
 #if ALIGNED == 1
                 offset = 0;
 #else
                 offset = CHUNK / 2;
 #endif
             }
-            *(int64_t*)(area + offset) = value_64bit;
+            *(int64_t *)(area + offset) = value_64bit;
             offset += CHUNK;
 #endif
         }
@@ -181,27 +190,30 @@ double test_checkpoint_repeat(uint8_t* area, int8_t value_8bit,
         offset = CHUNK / 2;
 #endif
         for (int i = 0; i < READS; i++) {
+
 #if TEST_SIZE == 1
             if (offset >= LIMIT_8BIT) {
+
 #if ALIGNED == 1
                 offset = 0;
 #else
                 offset = CHUNK / 2;
 #endif
             }
-            read_8bit_value = *(int8_t*)(area + offset);
+            read_8bit_value = *(int8_t *)(area + offset);
             offset += CHUNK;
 #endif
 
 #if TEST_SIZE == 8
             if (offset >= LIMIT_64BIT) {
+
 #if ALIGNED == 1
                 offset = 0;
 #else
                 offset = CHUNK / 2;
 #endif
             }
-            read_64bit_value = *(int64_t*)(area + offset);
+            read_64bit_value = *(int64_t *)(area + offset);
             offset += CHUNK;
 #endif
         }
@@ -211,23 +223,26 @@ double test_checkpoint_repeat(uint8_t* area, int8_t value_8bit,
     return (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) * 1e-9;
 }
 
-void clean_cache(uint8_t* area) {
+void clean_cache(uint8_t *area) {
     int cache_line_size = __builtin_cpu_supports("sse2") ? 64 : 32;
     for (int i = 0; i < (2 * ALLOCATOR_AREA_SIZE + BITMAP_SIZE);
          i += (cache_line_size / 8)) {
-        _mm_clflush((void*)(area + i));
+
+        _mm_clflush((void *)(area + i));
     }
 }
 
-void mean_ci_95(double* samples, double* mean, double* ci) {
+void mean_ci_95(double *samples, double *mean, double *ci) {
     double sum = 0.0;
     for (int i = 0; i < 1000; i++) {
+
         sum += samples[i];
     }
     *mean = sum / 1000;
 
     double var = 0.0;
     for (int i = 0; i < 1000; i++) {
+
         double d = samples[i] - *mean;
         var += d * d;
     }
@@ -244,11 +259,11 @@ int main(void) {
     double ckpt_samples[1000], restore_samples[1000];
     double ckpt_mean, ckpt_ci, restore_mean, restore_ci;
     unsigned long base_addr;
-    uint8_t* area;
+    uint8_t *area;
     uint8_t value_8bit;
     uint64_t value_64bit;
     size_t size;
-    FILE* file;
+    FILE *file;
 
     srand(42);
     value_8bit = rand() % UINT8_MAX;
@@ -256,14 +271,16 @@ int main(void) {
 
     base_addr = 8UL * 1024UL * ALLOCATOR_AREA_SIZE;
     size = 2 * ALLOCATOR_AREA_SIZE + BITMAP_SIZE;
-    area = (uint8_t*)mmap((void*)base_addr, size, PROT_READ | PROT_WRITE,
-                          MAP_ANONYMOUS | MAP_PRIVATE | MAP_FIXED, -1, 0);
+    area = (uint8_t *)mmap((void *)base_addr, size, PROT_READ | PROT_WRITE,
+                           MAP_ANONYMOUS | MAP_PRIVATE | MAP_FIXED, -1, 0);
     if (area == MAP_FAILED) {
+
         perror("mmap failed");
         return errno;
     }
 
     for (int i = 0; i < 1000; i++) {
+
 #if CF == 1
         clean_cache(area);
 #endif
@@ -276,6 +293,7 @@ int main(void) {
 
     file = fopen("chunk_test_results.csv", "a");
     if (file == NULL) {
+
         fprintf(stderr, "Error opening chunk_test_results.csv\n");
         return errno;
     }
@@ -288,11 +306,13 @@ int main(void) {
 
     file = fopen("chunk_repeat_test_results.csv", "a");
     if (file == NULL) {
+
         fprintf(stderr, "Error opening chunk_repeat_test_results.csv\n");
         return errno;
     }
 
     for (int i = 0; i < 1000; i++) {
+
 #if CF == 1
         clean_cache(area);
 #endif

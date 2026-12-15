@@ -1,5 +1,19 @@
+# Ignore all CSV files
+*.csv
+
 plots
 InstrumentationCost/instr_cost_aligned_1Byte
 InstrumentationCost/instr_cost_unaligned_1Byte
 InstrumentationCost/instr_cost_aligned_8Byte
 InstrumentationCost/instr_cost_unaligned_8Byte
+
+PARSIR/MVM_CHUNK/temp
+PARSIR/MVM_CHUNK/temp/shadow
+PARSIR/MVM_GRID_CKPT/temp
+PARSIR/MVM_GRID_CKPT/temp/shadow
+PARSIR/MVM_GRID_CKPT_OLD/temp
+PARSIR/MVM_GRID_CKPT_OLD/temp/shadow
+PARSIR/bin
+
+*.o
+*.out

@@ -1,7 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2026 Andrea Mazzucchi <andrea.mazzucchi@tutamail.com>
- * SPDX-FileCopyrightText: 2026 Francesco Quaglia
- * <francesco.quaglia@uniroma2.it>
+ * SPDX-FileCopyrightText: 2026 Francesco Quaglia <francesco.quaglia@uniroma2.it>
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -68,8 +67,7 @@ typedef struct {
 
 int main(int argc, char *argv[]) {
     FILE *chunk_ckpt_file, *chunk_ckpt_rep_file, *grid_ckpt_file,
-        *grid_ckpt_rep_file, *grid_ckpt_new_file, *grid_ckpt_new_rep_file,
-        *ckpt_output_file, *restore_output_file;
+        *grid_ckpt_rep_file, *ckpt_output_file, *restore_output_file;
     char line[MAX_LINE_LENGTH];
     char *endptr;
     int size, cache_flush, mod, chunk_size, ops;
@@ -115,13 +113,9 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    grid_ckpt_file = fopen("MVM_GRID_CKPT_OLD/ckpt_test_results.csv", "r");
+    grid_ckpt_file = fopen("MVM_GRID_CKPT/ckpt_test_results.csv", "r");
     grid_ckpt_rep_file =
-        fopen("MVM_GRID_CKPT_OLD/ckpt_repeat_test_results.csv", "r");
-
-    grid_ckpt_new_file = fopen("MVM_GRID_CKPT_NEW/ckpt_test_results.csv", "r");
-    grid_ckpt_new_rep_file =
-        fopen("MVM_GRID_CKPT_NEW/ckpt_repeat_test_results.csv", "r");
+        fopen("MVM_GRID_CKPT/ckpt_repeat_test_results.csv", "r");
 
     chunk_ckpt_file = fopen("MVM_CHUNK/chunk_test_results.csv", "r");
     chunk_ckpt_rep_file = fopen("MVM_CHUNK/chunk_repeat_test_results.csv", "r");
@@ -129,9 +123,8 @@ int main(int argc, char *argv[]) {
     ckpt_output_file = fopen("ckpt_plot_data.csv", "w");
     restore_output_file = fopen("restore_plot_data.csv", "w");
 
-    if (!grid_ckpt_file || !grid_ckpt_rep_file || !grid_ckpt_new_file ||
-        !grid_ckpt_new_rep_file || !chunk_ckpt_file || !chunk_ckpt_rep_file ||
-        !ckpt_output_file || !restore_output_file) {
+    if (!grid_ckpt_file || !grid_ckpt_rep_file || !chunk_ckpt_file ||
+        !chunk_ckpt_rep_file || !ckpt_output_file || !restore_output_file) {
         perror("Error opening files!");
         return EXIT_FAILURE;
     }
@@ -140,21 +133,16 @@ int main(int argc, char *argv[]) {
             "size,cache_flush,mod,chunk,ops,writes,reads,"
             "grid_ckpt_mean,grid_ckpt_ci,grid_ckpt_10_reps_mean,"
             "grid_ckpt_10_reps_ci,"
-            "grid_ckpt_new_mean,grid_ckpt_ci,grid_ckpt_new_10_reps_mean,"
-            "grid_ckpt_new_10_reps_ci,"
             "chunk_ckpt_mean,chunk_ckpt_ci,chunk_ckpt_10_reps_mean,"
             "chunk_ckpt_10_reps_ci\n");
 
     fprintf(restore_output_file,
             "size,cache_flush,mod,chunk,ops,writes,reads,grid_ckpt_mean,"
-            "grid_ckpt_ci,grid_ckpt_new_mean,grid_ckpt_new_ci,chunk_ckpt_mean,"
+            "grid_ckpt_ci,chunk_ckpt_mean,"
             "chunk_ckpt_ci,\n");
 
     GridCkptRow grid_row;
     GridCkptRepRow grid_rep_row;
-
-    GridCkptRow grid_new_row;
-    GridCkptRepRow grid_new_rep_row;
 
     ChunkCkptRow chunk_row;
     ChunkCkptRepRow chunk_rep_row;
@@ -162,8 +150,6 @@ int main(int argc, char *argv[]) {
     // skip header line
     fgets(line, sizeof(line), grid_ckpt_file);
     fgets(line, sizeof(line), grid_ckpt_rep_file);
-    fgets(line, sizeof(line), grid_ckpt_new_file);
-    fgets(line, sizeof(line), grid_ckpt_new_rep_file);
     fgets(line, sizeof(line), chunk_ckpt_file);
     fgets(line, sizeof(line), chunk_ckpt_rep_file);
 
@@ -204,50 +190,6 @@ int main(int argc, char *argv[]) {
                 !strcmp(grid_rep_row.reps, "10")) {
                 fprintf(ckpt_output_file, ",%s,%s", grid_rep_row.ckpt_mean,
                         grid_rep_row.ckpt_ci);
-                break;
-            }
-        }
-
-        while (fgets(line, sizeof(line), grid_ckpt_new_file)) {
-            sscanf(line,
-                   "%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%s",
-                   grid_new_row.size, grid_new_row.cache_flush,
-                   grid_new_row.mod, grid_new_row.ops, grid_new_row.writes,
-                   grid_new_row.reads, grid_new_row.ckpt_mean,
-                   grid_new_row.ckpt_ci, grid_new_row.restore_mean,
-                   grid_new_row.restore_ci);
-            if (!strcmp(grid_row.size, grid_new_row.size) &&
-                !strcmp(grid_row.cache_flush, grid_new_row.cache_flush) &&
-                !strcmp(grid_row.ops, grid_new_row.ops) &&
-                !strcmp(grid_row.writes, grid_new_row.writes) &&
-                !strcmp(grid_row.reads, grid_new_row.reads)) {
-                fprintf(ckpt_output_file, ",%s,%s", grid_new_row.ckpt_mean,
-                        grid_new_row.ckpt_ci);
-                fprintf(restore_output_file, ",%s,%s",
-                        grid_new_row.restore_mean, grid_new_row.restore_ci);
-                break;
-            }
-        }
-
-        while (fgets(line, sizeof(line), grid_ckpt_new_rep_file)) {
-            sscanf(line,
-                   "%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,],%[^,]"
-                   ",%s",
-                   grid_new_rep_row.size, grid_new_rep_row.cache_flush,
-                   grid_new_rep_row.mod, grid_new_rep_row.ops,
-                   grid_new_rep_row.writes, grid_new_rep_row.reads,
-                   grid_new_rep_row.reps, grid_new_rep_row.ckpt_mean,
-                   grid_new_rep_row.ckpt_ci, grid_new_rep_row.restore_mean,
-                   grid_new_rep_row.restore_ci);
-            if (strtol(grid_new_rep_row.mod, &endptr, 10) == mod &&
-                !strcmp(grid_new_rep_row.size, grid_row.size) &&
-                !strcmp(grid_new_rep_row.cache_flush, grid_row.cache_flush) &&
-                !strcmp(grid_new_rep_row.ops, grid_row.ops) &&
-                !strcmp(grid_new_rep_row.writes, grid_row.writes) &&
-                !strcmp(grid_new_rep_row.reads, grid_row.reads) &&
-                !strcmp(grid_new_rep_row.reps, "10")) {
-                fprintf(ckpt_output_file, ",%s,%s", grid_new_rep_row.ckpt_mean,
-                        grid_new_rep_row.ckpt_ci);
                 break;
             }
         }
@@ -299,9 +241,6 @@ int main(int argc, char *argv[]) {
 
     fclose(grid_ckpt_file);
     fclose(grid_ckpt_rep_file);
-
-    fclose(grid_ckpt_new_file);
-    fclose(grid_ckpt_new_rep_file);
 
     fclose(chunk_ckpt_file);
     fclose(chunk_ckpt_rep_file);
